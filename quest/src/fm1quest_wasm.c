@@ -35,8 +35,12 @@ static void fm1_irq_on(void) {}
 /* ------------------------------------------------------------ input HAL --- */
 /* as hal/fm1_input.h, without the matrix scan: JS writes the debounced state */
 #define FM1_NCOL 11u
+#define FM1_NBTN 14u
 #define FM1_NKEY 41u              /* ids: 0..13 buttons, 14..40 note keys */
 #define FM1_NENC 7u
+#ifndef FL_JEDEC_OK
+#define FL_JEDEC_OK(j) ((j) == 0x856014u)
+#endif
 enum { FM1_BTN_OCT_DOWN = 0, FM1_BTN_OCT_UP = 1 };
 
 static const int8_t FM1_KEYMAP[6][FM1_NCOL] = {
