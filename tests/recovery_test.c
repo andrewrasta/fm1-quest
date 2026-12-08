@@ -16,6 +16,7 @@ static uint32_t input_buttons, stop_at_retry;
 static jmp_buf exit_loop;
 #define FM1_TICKS_PER_US 24u
 #define FL_FAR(x) x
+#define FL_JEDEC_OK(j) ((j) == 0x856014u || (j) == 0x856015u)
 #define C_BLACK 0
 #define C_WHITE 65535
 #define FONT_S font

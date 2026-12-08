@@ -39,8 +39,21 @@ static uint32_t pow2_q16(int32_t d16)
  * smp_zone_t layout (off relative to the slot's data at +512) + IMA ADPCM data. */
 #include "../hal/fm1_xip.h"   /* relative: hostsim includes this file too */
 #define SMP_USER_SLOTS 3
-#define SMP_USER_BASE 0xA0000u
 #define SMP_USER_SIZE (64u << 10)
+#if BOARD_SMK37
+/* SMK-37 Pro: USR1 / USR2 in USRFLASH 0xC2000..0xE1FFF (FL_SMP in fm1_flash_map.h); USR3 stays empty:
+ * never scanned, its erase / write refused (SMP_USER_HAS). Its offset is a dummy that no flash window accepts. */
+#define SMP_USER_FLASH_SLOTS 2u
+#define SMP_USER_BASE 0xC2000u                      /* USR1, USR2: 0xC2000..0xE1FFF */
+#define SMP_USER_NONE 0xEA000u                      /* USR3: no storage */
+#define SMP_USER_HAS(k) ((uint32_t)(k) < SMP_USER_FLASH_SLOTS)
+#define SMP_USER_OFF(k) (SMP_USER_HAS(k) ? SMP_USER_BASE + (uint32_t)(k) * SMP_USER_SIZE : SMP_USER_NONE)
+_Static_assert(SMP_USER_BASE + SMP_USER_FLASH_SLOTS * SMP_USER_SIZE <= 0xE2000u, "SMK: user slots past 0xE2000");
+#else
+#define SMP_USER_BASE 0xA0000u
+#define SMP_USER_HAS(k) 1
+#define SMP_USER_OFF(k) (SMP_USER_BASE + (k) * SMP_USER_SIZE)
+#endif
 #define SMP_USER_DATA 512u
 #define SMP_USER_MAGIC 0x504D5346u                  /* "FSMP" */
 #define SMP_NALL (SMP_NSETS + SMP_USER_SLOTS)
@@ -48,13 +61,19 @@ static uint32_t pow2_q16(int32_t d16)
  * 0xD0000..0xDBFFF (what the samples gave up: 3 x 16 KiB). One song = one sector: header (32 B) at +0, notes from +256,
  * 4 bytes each: u16 start (1/48 beat), u8 pitch, u8 length (1/12 beat). The header is written last, so a header
  * is a complete song; the data CRC is checked when it is loaded (SNG_END). */
-#define SNG_BASE 0xD0000u
 #define SNG_KINDS 2u                                /* 0 = Piano Hero, 1 = FM Hero */
 #define SNG_PER 6u
 #define SNG_N (SNG_KINDS * SNG_PER)
 #define SNG_SECTOR 0x1000u
 #define SNG_DATA 256u
 #define SNG_MAGIC 0x474E5346u                       /* "FSNG" */
+#if BOARD_SMK37
+/* SMK-37 Pro: songs 0..7 in USRFLASH 0xE2000..0xE9FFF (after USR1/USR2), songs 8..11 in FL_DATA 0xB1000..0xB4FFF */
+#define SNG_OFF(sid) ((uint32_t)(sid) < 8u ? 0xE2000u + (uint32_t)(sid) * SNG_SECTOR : 0xB1000u + ((uint32_t)(sid) - 8u) * SNG_SECTOR)
+#else
+#define SNG_BASE 0xD0000u
+#define SNG_OFF(sid) (SNG_BASE + (sid) * SNG_SECTOR)
+#endif
 typedef struct {
     uint32_t magic;
     uint16_t version;
@@ -64,7 +83,7 @@ typedef struct {
     uint32_t data_len, crc;
 } sng_hdr_t;                                        /* 32 B */
 static uint8_t sng_ok[SNG_N];                       /* 1 = a valid song in the sector (the scan trusts the header) */
-static const sng_hdr_t *sng_hdr(uint32_t sid) { return (const sng_hdr_t *)fm1_xip_ptr(SNG_BASE + sid * SNG_SECTOR); }
+static const sng_hdr_t *sng_hdr(uint32_t sid) { return (const sng_hdr_t *)fm1_xip_ptr(SNG_OFF(sid)); }
 static void sng_scan(uint32_t sid)
 {
     const sng_hdr_t *h = sng_hdr(sid);
@@ -90,7 +109,7 @@ static uint8_t usr_nz[SMP_USER_SLOTS];
 static const char *const SMP_ALL_NAMES[SMP_NALL] = {SMP_SET_NAMES_INIT, "USR1", "USR2", "USR3"};
 
 #ifndef SMP_USER_XIP                                /* host tests: a RAM image of the slots */
-#define SMP_USER_XIP(k) fm1_xip_ptr(SMP_USER_BASE + (k) * SMP_USER_SIZE)
+#define SMP_USER_XIP(k) fm1_xip_ptr(SMP_USER_OFF(k))
 #endif
 static const uint8_t *smp_user_xip(uint32_t k) { return SMP_USER_XIP(k); }
 #if FELUCCA_SLICE
@@ -116,6 +135,10 @@ static void smp_user_scan(uint32_t k)
     smp_user_gen++;
     usr_nz[k] = 0;                                  /* (from here no new voice takes the slot) */
     slc_user_scan(k, 0);
+#if BOARD_SMK37
+    if (!SMP_USER_HAS(k))
+        return;                                     /* no flash behind this slot */
+#endif
     if (h->magic != SMP_USER_MAGIC || h->version != 1 || !h->nz || h->nz > 16u ||
         h->data_len > SMP_USER_SIZE - SMP_USER_DATA)
         return;

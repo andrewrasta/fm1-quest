@@ -44,6 +44,10 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 
 ```
 ./build.sh
+./build.sh smk37          # M-Vave SMK-37 Pro -> build/fm1-quest-smk37.fwsc
+./build.sh smk37 elite    # M-Vave SMK-37 Elite -> build/fm1-quest-smk37-elite.fwsc
+./build.sh smk37 mke      # M-Vave MKE-P37 -> build/fm1-quest-smk37-mke.fwsc
+./build.sh smk37 all      # all three SMK-37 packages
 ```
 
 `JIELI_TOOLCHAIN` and `AC79_SDK` override the default locations

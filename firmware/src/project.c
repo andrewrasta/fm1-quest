@@ -446,12 +446,16 @@ static void persist_boot(void)                    /* before settings_init / pane
 #if FELUCCA_FLASH
     persist_t p;
     uint32_t f = irq_save();
-    flash_ok = FL_FAR(fl_jedec_ram)() == 0x856014u;       /* the expected 1 MiB part, else stay RAM-only */
+    flash_ok = FL_JEDEC_OK(FL_FAR(fl_jedec_ram)());      /* the expected 1 MiB part, else stay RAM-only */
     irq_restore(f);
     if (!flash_ok)
         return;
     fl_plain_window_init();                        /* flash above 0x93000 reads as plaintext through XIP
                                                     * (user sample sets are played from there) */
+#if BOARD_SMK37
+    st_owner_check();                              /* SMK: never parse another ported firmware's store (storage.c) */
+    st_stock_boot();                               /* SMK-37: the stock mapping's marker over our samples: released */
+#endif
     {
         uint32_t k;
         for (k = 0; k < SMP_USER_SLOTS; k++)
@@ -554,12 +558,12 @@ static int panel_valid(const panel_t *q)           /* a permutation of the butto
     if (q->magic != PANEL_MAGIC)
         return 0;
     for (i = 0; i < NB; i++) {
-        if (q->btn[i] >= 14u || (b >> q->btn[i]) & 1u)
+        if (q->btn[i] >= FM1_NBTN || (b >> q->btn[i]) & 1u)
             return 0;
         b |= 1u << q->btn[i];
     }
     for (i = 0; i < NE; i++) {
-        if (q->enc[i] >= 7u || (e >> q->enc[i]) & 1u || (q->dir[i] != 1 && q->dir[i] != -1))
+        if (q->enc[i] >= FM1_NENC || (e >> q->enc[i]) & 1u || (q->dir[i] != 1 && q->dir[i] != -1))
             return 0;
         e |= 1u << q->enc[i];
     }

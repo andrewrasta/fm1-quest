@@ -12,6 +12,14 @@
  * declicks it); one of the part's own is restarted in place. Extra UNISON
  * voices only start when there is room. The drum track has its own voices (drums.c). */
 static uint32_t vage;                                   /* voice ages: one clock for every part */
+#if BOARD_SMK37
+/* SMK-37 Pro performance wheels (main.c smk_wheels): pitch bend in 1/4096 semitone (+-2 semitones on the selected
+ * synth track), mod wheel 0..127 (a ~6 Hz triangle vibrato up to +-1 semitone on the selected synth track) */
+static volatile int32_t perf_bend;
+static volatile int16_t perf_bend14;
+static volatile uint8_t perf_modw;
+static uint32_t perf_vph;
+#endif                                   /* voice ages: one clock for every part */
 /* engines that play recorded material (a position, not a phase): no phases kept or spread */
 #if FELUCCA_SLICE
 static int eng_sampled(const engine_t *e) { return e == &ENG_SAMPLE || e == &ENG_SLICE; }
@@ -568,6 +576,16 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
             t->p[P_E0 + i] = t->pe_old[i];
         }
     track_lfo_tick(t);
+#if BOARD_SMK37
+    int32_t bendq = 0;
+    if (t == TSEL) {
+        int32_t tri = (int32_t)((perf_vph >> 15) & 0xFFFFu) - 0x8000;
+        if (perf_vph & 0x80000000u)
+            tri = -tri;
+        perf_vph += 19088743u;                   /* ~6 Hz per CTL block at 44.1 kHz */
+        bendq = perf_bend + ((tri * (int32_t)perf_modw) >> 10);
+    }
+#endif
     if (e->block)                                       /* the engine's per-part work (DRAWBAR: bars, rotor) */
         e->block(t);
     for (i = 0; i < NVOICE; i++) {
@@ -605,6 +623,9 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         {   /* the pitch in 1/4096 semitone: glide, LFO, the pitch envelope; the fraction goes into the increment */
             int32_t q = (v->pitch_cur << 8) + v->pitch_frac + ((lfo * p[P_LD_PIT] * 3) >> 7) +
                         ((v->penv * p[P_ED_PIT] * 3) >> 7);
+#if BOARD_SMK37
+            q += bendq;
+#endif
             pitch = (q >> 8) + tune;
             m.pitch16 = clamp(pitch, 0, 2047);
             m.inc = PITCH_INC[m.pitch16];

@@ -77,7 +77,7 @@ static uint32_t ed_unpack7(const uint8_t *a, uint32_t na, uint8_t *out, uint32_t
 }
 static uint8_t ed_smp_buf[512] __attribute__((aligned(4)));
 static uint8_t ed_smp_open[SMP_USER_SLOTS];        /* SMP_BEGIN done, END not yet: WRITE / END may act */
-static uint32_t ed_smp_slot(uint32_t k) { return SMP_USER_BASE + k * SMP_USER_SIZE; }
+static uint32_t ed_smp_slot(uint32_t k) { return SMP_USER_OFF(k); }
 static void ed_smp_inval(uint32_t k)
 {
     fm1_irq_off();
@@ -88,6 +88,10 @@ static int ed_smp_erase(uint32_t k, uint32_t all)  /* header sector, or the whol
 {
     uint32_t i, took;
     int rc = 0;
+#if BOARD_SMK37
+    if (!SMP_USER_HAS(k))
+        return -8;                                 /* SMK: USR3 has no flash */
+#endif
     usr_nz[k] = 0;
     for (i = 0; i < 16u; i++)
         usr_zone[k][i].n = 0;                     /* a sounding voice ends instead of reading 0xFF */
@@ -127,7 +131,7 @@ static int ed_smp_end(uint32_t k, const uint8_t *a, uint32_t na)
  * BEGIN erases the sector, WRITE fills it (offset >= 256, a multiple of 256), END sends the 32 byte header:
  * the data CRC is checked, the header is written last. */
 static uint8_t ed_sng_open[SNG_N];
-static uint32_t ed_sng_sec(uint32_t sid) { return SNG_BASE + sid * SNG_SECTOR; }
+static uint32_t ed_sng_sec(uint32_t sid) { return SNG_OFF(sid); }
 static int ed_sng_erase(uint32_t sid)
 {
     uint32_t took;
@@ -454,6 +458,10 @@ static const uint8_t *ed_bk_obj(uint32_t id, uint32_t *len)   /* 0 = no such obj
             *len = sizeof up_bank[0];
         return (const uint8_t *)&up_bank[id - 6u];
     }
+#if BOARD_SMK37
+    if (id >= 32u && id < 32u + SMP_USER_SLOTS && !SMP_USER_HAS(id - 32u))
+        return ED_BK_RAW;                                 /* SMK: a slot without flash, always empty (*len 0) */
+#endif
     if (id >= 32u && id < 32u + SMP_USER_SLOTS) {
         const smp_user_hdr_t *h = (const smp_user_hdr_t *)smp_user_xip(id - 32u);
         if (h->magic == SMP_USER_MAGIC && h->version == 1u && h->nz && h->nz <= 16u &&
@@ -725,7 +733,11 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         len = ed_unpack7(a + 4, na - 4u, ed_smp_buf, 256u);
         if (off < SMP_USER_DATA || (off & 0xFFu) || !len || off + len > SMP_USER_SIZE)
             rc = 1;
+#if BOARD_SMK37
+        else if (usr_nz[a[0]] || !ed_smp_open[a[0]] || !SMP_USER_HAS(a[0]))
+#else
         else if (usr_nz[a[0]] || !ed_smp_open[a[0]])
+#endif
             rc = 4;                                        /* slot in use: SMP_BEGIN first (voices read it) */
         else {
             if (!(off & 0xFFFu))                           /* first write into a sector: erase it */

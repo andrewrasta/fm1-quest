@@ -1,0 +1,46 @@
+# SMK-37 port configuration for FM1 Quest.
+
+firmware:
+  name: "FM1 Quest"
+  slug: "fm1-quest-smk37"
+  # 1..7 uppercase ASCII characters. Stored in flash at 0xAF000 as
+  # "SMK37DATA" + data_family.
+  data_family: "FMQUEST"
+  # Only the original SLOOP port may set this to true.
+  accept_untagged: false
+  porter: "andrii.tsyhanok (ra5ta)"
+
+board:
+  # All three SMK-37 variants use the same compiled firmware binary and differ
+  # only in the outer .fwsc container header.
+  variants:
+    - id: pro
+      chip: "AC7911B"
+      product: "SMK-37 Pro_900"
+      device_reply: "SMK-37 Pro"
+      output: "fm1-quest-smk37.fwsc"
+    - id: elite
+      chip: "AC7911B"
+      product: "SMK-37 Elite_900"
+      device_reply: "SMK-37 Elite"
+      output: "fm1-quest-smk37-elite.fwsc"
+    - id: mke
+      chip: "AC7916A"
+      product: "SMK37 MKE_900"
+      device_reply: "SMK37 MKE"
+      output: "fm1-quest-smk37-mke.fwsc"
+
+flash:
+  # Protected sectors (never erase or write):
+  #   0x000000..0x003FFF  Boot0 / head
+  #   0x0C0000..0x0C0FFF  BTIF (Bluetooth MAC / pairing)
+  #   0x0C1000..0x0C1FFF  USRTRIM (factory key & pad velocity calibration)
+  #   0x0EA000..0x0EBFFF  Stock USRFLASH tail / "usrdata" marker (except explicit release erase of 0xEA000)
+  #   0x0F4000..0x0FDFFF  USR
+  #   0x0FF000..0x0FFFFF  key_mac
+  #
+  # Allowed writable windows:
+  #   FL_DATA: 0x09D000..0x0BAFFF (120 KiB, 30 x 4 KiB sectors; 0x0AF000 = owner tag, 0x0B0000 = reserved)
+  #   FL_OTA:  0x0BB000..0x0BFFFF ( 20 KiB,  5 x 4 KiB sectors)
+  #   FL_SMP:  0x0C2000..0x0E9FFF (160 KiB, 40 x 4 KiB sectors)
+  sample_slots_smk37: 2

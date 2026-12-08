@@ -16,8 +16,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { logicalImage, productOf } from "./fm1pkg.js";
-import { Updater, pack7, unpack7 } from "./fm1ota.js";
+import { blockCount, logicalImage, productOf, validateStockPackage, identifyStockPackage, STOCK_SMK } from "./fm1pkg.js";
+import { Updater, pack7, unpack7, sameKeyboard, OUR_LOADER, OTHER_SMK, PORT_RE, stockFit, packageBoard, isStockPackage, regionTable, FM1_STOCK_MSG } from "./fm1ota.js";
 
 let failed = 0;
 const ok = (cond, what) => { console.log(`${what.padEnd(64)} ${cond ? "ok" : "FAIL"}`); if (!cond) failed++; };
@@ -844,8 +844,29 @@ async function updater() {
   const dev2 = new FakeFM1(image, { unplugAfter: 3 });
   dev2.boot("ota-FM-1_900", "Felucca Update");
   const t0 = Date.now();
-  const done = await new Updater(dev2.access).resume(image);
+  const done = await new Updater(dev2.access).resume(image, null, "FM-1_900");
   ok(done === false && Date.now() - t0 < 6000, "fm1ota.js: unplugged during the write -> stops at once");
+  /* resume() checks the loader's model against the package, as install() checks the running firmware */
+  const smkOta = new FakeFM1(image);
+  smkOta.boot("ota-SMK-37 Pro_900", "Felucca Update");
+  const m1 = await new Updater(smkOta.access).resume(image, null, "FM-1_900").then(() => null, (x) => x);
+  ok(m1 && m1.code === "model" && smkOta.served === 0, "fm1ota.js: an SMK-37 Pro in update mode is never given an FM-1 package ('model')");
+  const fm1Ota = new FakeFM1(image);
+  fm1Ota.boot("ota-FM-1_900", "Felucca Update");
+  const m3 = await new Updater(fm1Ota.access).resume(image, null, "SMK-37 Pro_900").then(() => null, (x) => x);
+  ok(m3 && m3.code === "model" && fm1Ota.served === 0, "fm1ota.js: an FM-1 in update mode is never given an SMK package ('model')");
+  const noPkg = new FakeFM1(image);
+  noPkg.boot("ota-FM-1_900", "Felucca Update");
+  const m2 = await new Updater(noPkg.access).resume(image).then(() => null, (x) => x);
+  ok(m2 && m2.code === "model" && noPkg.served === 0, "fm1ota.js: resume without the package's identity writes nothing");
+  const elite = new FakeFM1(image);
+  elite.boot("ota-SMK-37 Elite_900", "Felucca Update");
+  const m4 = await new Updater(elite.access).resume(image, null, "SMK-37 Pro_900").then(() => null, (x) => x);
+  ok(m4 && m4.code === "model" && elite.served === 0, "fm1ota.js: an SMK-37 Elite in update mode is never given an SMK-37 Pro package ('model')");
+  const smkPro = new FakeFM1(image, { finalIdentity: "SMK-37 Pro_900" });
+  smkPro.boot("ota-SMK-37 Pro_900", "Felucca Update");
+  const r3 = await new Updater(smkPro.access).resume(image, null, "SMK-37 Pro_900");
+  ok(r3 === true && smkPro.served > 0 && smkPro.bad === 0, "fm1ota.js: resume: an SMK-37 Pro in update mode takes an SMK-37 Pro package");
 
   const dev3 = new FakeFM1(image, { unplugAfter: 2 });
   const e = await new Updater(dev3.access).install(image, "FM-1_900").then(() => null, (x) => x);
@@ -854,7 +875,7 @@ async function updater() {
   ok(e2 && e2.code === "notfound", "fm1ota.js: no device -> error code 'notfound'");
   const stock = new FakeFM1(image);
   stock.boot("ota-FM-1_015", "FM-1 Update");
-  const e3 = await new Updater(stock.access).resume(image).then(() => null, (x) => x);
+  const e3 = await new Updater(stock.access).resume(image, null, "FM-1_900").then(() => null, (x) => x);
   ok(e3 && e3.code === "foreign" && e3.detail === "ota-FM-1_015" && stock.served === 0, "fm1ota.js: another firmware's loader is never resumed ('foreign')");
   const back = new FakeFM1(image, { finalIdentity: "FM-1_015" });   /* the return to the official V15, interrupted */
   back.boot("ota-FM-1_015", "FM-1 Update");
@@ -871,6 +892,105 @@ async function updater() {
   ok(e6 && /official FM-1 V15/.test(e6.message), "fm1pkg.js: only the exact official V15 is accepted (SHA-256)");
 }
 
+/* ------------------------------------------- the package's board (fm1ota.js) --- */
+const cipherUfw = (b) => { const o = Uint8Array.from(b); for (let i = 0, k = 0xFFFF; i < o.length; i++) { o[i] ^= k & 0xFF; k = ((k << 1) ^ (k & 0x8000 ? 0x1021 : 0)) & 0xFFFF; } return o; };
+function cipherSfc(b, base) {
+  const o = Uint8Array.from(b);
+  for (let i = 0; i < o.length; i += 32) {
+    let k = (0x980F ^ ((base + i) >>> 2)) & 0xFFFF;
+    for (let j = i; j < i + 32 && j < o.length; j++) { o[j] ^= k & 0xFF; k = ((k << 1) ^ (k & 0x8000 ? 0x1021 : 0)) & 0xFFFF; }
+  }
+  return o;
+}
+function synthStock(flLen, board, usr = null, ours = false) {
+  const recs = { smk: [["VM", 0x9D000, 0x23000], ["PRCT", 0, 0x9D000], ["BTIF", 0xC0000, 0x1000], ["USRTRIM", 0xC1000, 0x1000],
+                       ["USRFLASH", 0xC2000, 0x29000], ["USR", 0xF4000, 0xA000]],
+                 fm1: [["VM", 0x93000, 0x56000], ["PRCT", 0, 0x93000], ["BTIF", 0xE9000, 0x1000], ["USR", 0xEA000, 0x12000]] }[board];
+  const w32 = (a, o, v) => { for (let k = 0; k < 4; k++) a[o + k] = (v >>> (8 * k)) & 0xFF; };
+  const img = new Uint8Array(0x400 + flLen), t = new Uint8Array(0xC0).fill(0xFF);
+  recs.forEach(([name, addr, size], i) => {
+    w32(t, i * 32 + 4, addr); w32(t, i * 32 + 8, size);
+    [...name].forEach((c, k) => { t[i * 32 + 16 + k] = c.charCodeAt(0); });
+    t[i * 32 + 16 + name.length] = 0;
+  });
+  img.set(cipherSfc(t, 0x60), 0x400 + 0x4060);
+  if (ours) img.set([..."FELUCCA-LOADER-1"].map((c) => c.charCodeAt(0)), 0x400 + 0x5000);
+  const ents = [[0, 0x400, flLen, 0, 0], ...(usr ? [[50, 0x400, 0x100, usr[0], usr[1]]] : [])];
+  const h = new Uint8Array(0x40);
+  h[8] = ents.length;
+  img.set(cipherUfw(h), 0);
+  ents.forEach(([type, off, size, at, len], i) => {
+    const e = new Uint8Array(0x50);
+    e[0] = type; w32(e, 8, off); w32(e, 12, size); w32(e, 0x1C, at); w32(e, 0x20, len);
+    img.set(cipherUfw(e), 0x40 + i * 0x50);
+  });
+  return img;
+}
+
+async function boards() {
+  const anyModel = /anyModel/.test(Updater.prototype.install.toString());
+  const inst = (up, img, prod, opts = {}) => (anyModel ? up.install(img, prod, null, false, opts) : up.install(img, prod, null, opts));
+  const caught = (p) => p.then(() => null, (x) => x);
+  const positional = /product = null/.test(Updater.prototype.resume.toString());
+  const res = (up, img, product, opts = {}) => (positional ? up.resume(img, null, product, opts) : up.resume(img, null, { product, ...opts }));
+  const smk = synthStock(0x9D000, "smk"), fm1 = synthStock(0x93000, "fm1");
+  ok(packageBoard(smk) === "smk" && packageBoard(fm1) === "fm1" && packageBoard(synthStock(0x9D000, "smk", [0xEA000, 0x12000])) === "fm1" &&
+     packageBoard(synthStock(0x9D000, "smk", [0xF4000, 0xA000])) === "smk" && packageBoard(synthStock(0x9C000, "smk")) === null &&
+     packageBoard(new Uint8Array(0x2000)) === null, "fm1ota.js: packageBoard: flash.bin length, region table, USR image");
+  ok(regionTable(smk.subarray(0x400)).BTIF[0] === 0xC0000 && regionTable(fm1.subarray(0x400)).USR[0] === 0xEA000 &&
+     isStockPackage(fm1) && !isStockPackage(synthStock(0x9D000, "smk", null, true)), "fm1ota.js: region table deciphered; stock = not our loader");
+  const dev = (img, identity, name, fin) => { const x = new FakeFM1(img, fin ? { finalIdentity: fin } : {}); if (identity) x.boot(identity, name); return x; };
+  const written = (g, fin, x) => (g === fin || !(g && ["fm1pkg", "board", "fm1confirm"].includes(g.code))) && x.served > 0 && x.bad === 0;
+  let d = dev(fm1, "SMK-37 Pro_016", "SMK-37 Pro");
+  let e = await caught(inst(new Updater(d.access), fm1, "FM-1_015", { fm1Confirmed: true }));
+  ok(e && e.code === "fm1pkg" && d.served === 0 && e.message.includes(FM1_STOCK_MSG), "fm1ota.js: FM-1 stock package on an SMK-37 -> 'fm1pkg', nothing sent");
+  d = dev(fm1, "SMK-37 Pro_016", "SMK-37 Pro");
+  e = await caught(inst(new Updater(d.access), fm1, "SMK-37 Pro_016"));
+  ok(e && e.code === "fm1pkg" && d.served === 0, "fm1ota.js: ... named SMK-37 Pro_016: refused by its contents");
+  d = dev(fm1, "ota-SMK-37 Pro_016", "SMK-37 Pro");
+  e = await res(new Updater(d.access), fm1, "FM-1_015", { fm1Confirmed: true }).then((x) => x, (x) => x);
+  ok((e === false || (e && e.code === "fm1pkg")) && d.served === 0, "fm1ota.js: ... on an SMK-37 in update mode -> not written");
+  const odd = synthStock(0x9C000, "smk");
+  d = dev(odd, "SMK-37 Pro_016", "SMK-37 Pro");
+  e = await caught(inst(new Updater(d.access), odd, "SMK-37 Pro_016"));
+  ok(e && e.code === "board" && d.served === 0, "fm1ota.js: a stock package of another layout on an SMK-37 -> 'board'");
+  d = dev(fm1, "FM-1_015", "FM-1");
+  e = await caught(inst(new Updater(d.access), fm1, "FM-1_015"));
+  ok(e && e.code === "fm1confirm" && d.served === 0 && /SMK-37 package/.test(e.message),
+     "fm1ota.js: FM-1 stock package on a device reporting FM-1, unconfirmed -> 'fm1confirm'");
+  d = dev(fm1, "FM-1_015", "FM-1", "FM-1_015");
+  const g = await inst(new Updater(d.access), fm1, "FM-1_015", { fm1Confirmed: true }).then((x) => x, (x) => x);
+  ok(written(g, "FM-1_015", d), "fm1ota.js: ... confirmed as an FM-1 -> written");
+  d = dev(fm1, "ota-FM-1_015", "FM-1 Update", "FM-1_015");
+  e = await caught(res(new Updater(d.access), fm1, "FM-1_015"));
+  ok(e && e.code === "fm1confirm" && d.served === 0, "fm1ota.js: ... the official loader resumed: the same confirmation");
+  d = dev(smk, "SMK-37 Pro_016", "SMK-37 Pro", "SMK-37 Pro_016");
+  const g2 = await inst(new Updater(d.access), smk, "SMK-37 Pro_016").then((x) => x, (x) => x);
+  ok(written(g2, "SMK-37 Pro_016", d), "fm1ota.js: the SMK-37 stock package on an SMK-37 -> written");
+  ok(stockFit("SMK-37 Pro", "SMK-37 Pro_016") === "same" && stockFit("ota-SMK-37 Elite", "SMK-37 Elite_015") === "same"
+    && stockFit("SMK-37 Elite", "SMK-37 Pro_016") === "other" && stockFit("SMK-37", "MKE-P37_016") === "unknown"
+    && stockFit("STARRYKEY-37 PLAY", "STARRYKEY-37 PLAY_016") === "same"
+    && stockFit("FM-1", "SMK-37 Pro_016") === "refuse" && stockFit("SMK-37 Pro", "FM-1_015") === "refuse",
+    "stock: fit rule (own model / other SMK model warns / unnamed warns / FM-1 refused)");
+  ok(sameKeyboard("SMK-37", "SMK-37 Pro") && !sameKeyboard("SMK-37", "FM-1"), "stock: 'SMK-37_9xx' (other firmwares) is the SMK keyboard");
+}
+
+function longIdentity() {
+  const synth = (product, blocks) => {
+    const img = Uint8Array.from({ length: 0x3000 }, (_, i) => (i * 7) & 0xFF), out = [];
+    for (let i = 0; i < blocks; i++) {
+      out.push(...img.subarray(i * 0x2F, (i + 1) * 0x2F), i < product.length ? (product.charCodeAt(i) + i + 1) & 0xFF : 0x7D);
+    }
+    out.push(...img.subarray(blocks * 0x2F));
+    return Uint8Array.from(out);
+  };
+  const raw = synth("STARRYKEY-37 PLAY_016", 36);
+  ok(blockCount(raw) === 36 && productOf(raw) === "STARRYKEY-37 PLAY_016" && logicalImage(raw).length === raw.length - 36,
+    "fm1pkg.js: a 21-character identity in a 36-block package is read in full");
+  const raw20 = synth("STARRYKEY-37 PLAY_015", 20);
+  ok(blockCount(raw20) === 20 && productOf(raw20) === "STARRYKEY-37 PLAY_01", "fm1pkg.js: a 20-block package holds 20 characters");
+}
+
 await editorMock();
 await editorLibrarian();
 await editorLive();
@@ -878,12 +998,18 @@ await editorTracks();
 await editorMixer();
 await editorTrackParam();
 await editorV5();
+await editorDxBank();
+await editorVoice();
 await editorBackup();
+await editorKit();
+await editorSteps();
 editorTabs();
 editorIcons();
 samplesMatch();
 chopTests();
 await packages();
 await updater();
+await boards();
+longIdentity();
 console.log(failed ? `WEB TESTS FAILED (${failed})` : "web tests passed");
 process.exit(failed ? 1 : 0);

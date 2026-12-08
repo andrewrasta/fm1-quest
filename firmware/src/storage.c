@@ -48,6 +48,131 @@ static uint32_t st_crc32(const void *p, uint32_t n)   /* zlib CRC-32, 4 bits per
     return ~c;
 }
 
+#if BOARD_SMK37
+/* SMK-37 Pro (see the fm1-to-smk37 guide): base objects in FL_DATA 0x9D000..0xBAFFF (the stock VM),
+ * A/B neighbours: projects 0x9D000..0xA4FFF, user preset banks 0xA5000..0xA8FFF, autosave 0xA9000 /
+ * 0xAA000, settings 0xAD000 / 0xAE000; the owner tag 0xAF000; 0xB0000 left alone (the stock firmware's);
+ * songs 8..11 in 0xB1000..0xB4FFF (eng_sample.c); 0xB5000..0xBAFFF spare; user sample slots USR1/USR2 in
+ * 0xC2000..0xE1FFF and songs 0..7 in 0xE2000..0xE9FFF (FL_SMP). Never near BTIF / USRTRIM (0xC0000..0xC1FFF)
+ * or key_mac (0xFF000). */
+#define ST_SMK_BASE 0x9D000u
+#define ST_SMK_BASE_N 9u
+#define ST_SMK_SECTORS (2u * ST_SMK_BASE_N)
+#define ST_OWNER_OFF (ST_SMK_BASE + ST_SMK_SECTORS * ST_SECTOR)
+#define ST_SMK_EXT (ST_OWNER_OFF + 2u * ST_SECTOR)
+_Static_assert(ST_OWNER_OFF == 0xAF000u && ST_SMK_EXT == 0xB1000u, "SMK store: owner tag at 0xAF000, ext at 0xB1000");
+_Static_assert(ST_SMK_EXT + 4u * ST_SECTOR <= 0xBB000u, "SMK store: song slots 8..11 fit in FL_DATA");
+static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy A (0) / B (1) */
+{
+    uint32_t c = copy & 1u;
+    if (obj == OBJ_SETTINGS)
+        return ST_SMK_BASE + (8u * 2u + c) * ST_SECTOR;
+    if (obj == OBJ_AUTOSAVE)
+        return ST_SMK_BASE + (6u * 2u + c) * ST_SECTOR;
+    if (obj >= OBJ_UPRESET0 && obj < OBJ_AUTOSAVE)
+        return ST_SMK_BASE + ((4u + obj - OBJ_UPRESET0) * 2u + c) * ST_SECTOR;
+    return ST_SMK_BASE + ((obj - OBJ_PROJECT0) * 2u + c) * ST_SECTOR;
+}
+
+/* The owner of the store. Several FM-1 firmwares are ported to the SMK-37 Pro with the same board layer and
+ * this same store area, each with its own object formats: a firmware must never parse another's data. The
+ * sector after the base objects (0xAF000) holds "SMK37DATA" + the firmware family (FELUCCA_DATA_FAMILY, build.py).
+ * Ours: load as ever. Another family's (or untagged when FELUCCA_DATA_UNTAGGED_OK is 0): clear the objects in
+ * FL_DATA and take the store. USRFLASH (FL_SMP) and calibration / BT pairing / key_mac are never touched here. */
+#ifndef FELUCCA_DATA_FAMILY
+#define FELUCCA_DATA_FAMILY "FMQUEST"
+#endif
+#ifndef FELUCCA_DATA_UNTAGGED_OK
+#define FELUCCA_DATA_UNTAGGED_OK 0
+#endif
+static uint8_t st_owner_cleared;                /* (the UI may say so) */
+static void st_owner_check(void)
+{
+    static const char FAM[] = FELUCCA_DATA_FAMILY;
+    uint8_t tag[16], want[16];
+    uint32_t i, erased = 1, ours = 1, s;
+    for (i = 0; i < 16u; i++)
+        want[i] = i < 9u ? (uint8_t)"SMK37DATA"[i] : i - 9u < sizeof FAM - 1u ? (uint8_t)FAM[i - 9u] : 0u;
+    if (st_read(ST_OWNER_OFF, tag, 16))
+        return;
+    for (i = 0; i < 16u; i++) {
+        erased &= tag[i] == 0xFFu;
+        ours &= tag[i] == want[i];
+    }
+    if (ours)
+        return;
+    if (!erased || !FELUCCA_DATA_UNTAGGED_OK) {     /* another firmware's store: clear it */
+        for (s = 0; s < ST_SMK_SECTORS; s++)
+            st_erase(ST_SMK_BASE + s * ST_SECTOR);
+        for (s = 0; s < 4u; s++)
+            st_erase(ST_SMK_EXT + s * ST_SECTOR);
+        st_owner_cleared = 1;
+    }
+    st_erase(ST_OWNER_OFF);
+    st_prog(ST_OWNER_OFF, want, 16);
+}
+
+/* The stock firmware's mapping in USRFLASH (fm1_flash_map.h FL_STOCKTAG): global settings at 0xC2000 (magic A3 3A),
+ * 8 presets at 0xC3000 + n * 0x5000 (a note per key from byte 5), the end marker "usrdata\0" at 0xEAFF8. While the
+ * marker is there the stock firmware loads the area as it is and never rebuilds it. So the marker's sector is erased
+ * (the stock firmware then rebuilds its factory mapping at its next start): before our first erase in USRFLASH
+ * (felucca.c fl_erase4k_quiet: st_stock_touch), at boot when the marker sits over data that is not the stock mapping
+ * (st_stock_boot), and on request. An intact stock mapping stays as it is until a sample or song is stored there. */
+static int st_stock_tagged(void)
+{
+    static const uint8_t TAG[8] = {'u', 's', 'r', 'd', 'a', 't', 'a', 0};
+    uint8_t t[8];
+    uint32_t i;
+    if (st_read(FL_STOCKTAG_OFF, t, 8))
+        return 0;
+    for (i = 0; i < 8u; i++)
+        if (t[i] != TAG[i])
+            return 0;
+    return 1;
+}
+static int st_stock_intact(void)                /* the marker over the stock layout (none of our samples/songs there) */
+{
+    static const uint32_t PRESET[2] = {0xC3000u, 0xD7000u}, SLOT[3] = {0xC2000u, 0xD2000u, 0xD6000u};
+    uint8_t b[9];
+    uint32_t k, i;
+    if (!st_stock_tagged() || st_read(FL_SMP_LO, b, 2) || b[0] != 0xA3u || b[1] != 0x3Au)
+        return 0;
+    for (k = 0; k < 3u; k++) {
+        if (st_read(SLOT[k], b, 4) ||
+            (b[0] == 'F' && b[1] == 'S' && b[2] == 'M' && b[3] == 'P') ||
+            (b[0] == 'F' && b[1] == 'E' && b[2] == 'L' && b[3] == 'U'))
+            return 0;                           /* a sample slot or storage header ("FSMP" / "FELU") */
+    }
+    if (st_read(0xE2000u, b, 4) || (b[0] == 'F' && b[1] == 'S' && b[2] == 'N' && b[3] == 'G'))
+        return 0;                               /* a user song slot ("FSNG") */
+    for (k = 0; k < 2u; k++) {
+        if (st_read(PRESET[k], b, 9) ||
+            (b[0] == 'F' && b[1] == 'E' && b[2] == 'L' && b[3] == 'U'))
+            return 0;
+        for (i = 5; i < 9u; i++)
+            if (b[i] & 0x80u)
+                return 0;                       /* not a preset's key notes (erased, or sample data) */
+    }
+    return 1;
+}
+static int st_stock_release(void)               /* erase the marker's sector; 1 when it was there (later calls: 0) */
+{
+    if (!st_stock_tagged())
+        return 0;
+    st_erase(FL_STOCKTAG_LO);
+    return 1;
+}
+static void st_stock_touch(uint32_t off)        /* an erase at off: in USRFLASH, the marker first */
+{
+    if (off >= FL_SMP_LO && off < FL_SMP_HI)
+        st_stock_release();
+}
+static void st_stock_boot(void)                 /* the marker over data that is not the stock mapping: released */
+{
+    if (st_stock_tagged() && !st_stock_intact())
+        st_stock_release();
+}
+#else
 static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy A (0) / B (1) */
 {
     if (obj == OBJ_SETTINGS)
@@ -58,6 +183,7 @@ static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy 
         return 0xDC000u + (obj - OBJ_UPRESET0) * 2u * ST_SECTOR + copy * ST_SECTOR;
     return 0x97000u + (obj - OBJ_PROJECT0) * 2u * ST_SECTOR + copy * ST_SECTOR;
 }
+#endif
 
 static uint8_t st_buf[ST_PAYLOAD_MAX] __attribute__((aligned(4)));
 

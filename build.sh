@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
 # Build Felucca on macOS (see BUILDING.md).
-#   ./build.sh [--release X.Y]
+#   ./build.sh [--release X.Y] [--board fm1|smk37]
+#   ./build.sh smk37 [pro|elite|mke|all]
+#   BOARD            target board: fm1 (default) or smk37 (M-Vave SMK-37 Pro -> build/fm1-quest-smk37.fwsc)
+#   MODEL            smk37: pro (default), elite or mke: the model name the keyboard reports
 #   JIELI_TOOLCHAIN  JieLi Linux toolchain (default: ~/.jieli/toolchain)
 #   AC79_SDK         JieLi AC79 SDK checkout (default: ~/fw-AC79_AIoT_SDK)
 set -e
@@ -17,6 +20,21 @@ PY="${PYTHON:-python3}"
 if [ "$(uname -s)" != Linux ] || [ "$(uname -m)" != x86_64 ]; then
     docker info >/dev/null 2>&1 || { echo "build.sh: Docker is not running"; exit 1; }
 fi
-"$PY" tools/build.py "$@" || exit $?
-[ -f tools/hub_build.py ] && "$PY" tools/hub_build.py >/dev/null 2>&1   # the hub shows the live free space
-exit 0
+if [ "$1" = "smk37" ] || [ "$1" = "fm1" ]; then
+    export BOARD="$1"
+    shift
+    if [ "$BOARD" = "smk37" ] && [ $# -ge 1 ]; then
+        case "$1" in
+            pro|elite|mke) export MODEL="$1"; shift ;;
+            all)
+                shift
+                for m in pro elite mke; do
+                    MODEL="$m" "$PY" tools/build.py "$@"
+                done
+                exit 0
+                ;;
+        esac
+    fi
+fi
+export BOARD="${BOARD:-fm1}"     # read by tools/build.py (--board overrides it)
+exec "$PY" tools/build.py "$@"

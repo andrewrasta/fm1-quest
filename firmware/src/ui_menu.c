@@ -386,7 +386,12 @@ static UI_NOINLINE void menu_input(uint32_t pressed)
         enc_drop();
         return;
     }
+#if BOARD_SMK37
+    s = panel_enc(EN_PRESET) + ((pressed >> SMK_BTN_RIGHT) & 1u ? 1 : 0) - ((pressed >> SMK_BTN_LEFT) & 1u ? 1 : 0);
+    if (s != 0 && ui.menu == 1)
+#else
     if ((s = panel_enc(EN_PRESET)) != 0 && ui.menu == 1)
+#endif
         ui.menu_sel = (uint8_t)((ui.menu_sel + (s > 0 ? 1u : MI_COUNT - 1u)) % MI_COUNT);
     s = panel_enc(EN_K1);
     /* FM1 Quest: one palette (TAVERN); the COLOR row only shows it */

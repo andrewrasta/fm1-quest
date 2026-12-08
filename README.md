@@ -103,3 +103,5 @@ Creator: **Hericdk** · YouTube [@_heric](https://www.youtube.com/@_heric) · In
 ## Licence
 
 GPL-3.0-only (see `LICENSE` and `LICENSING.md`). The "style" request in `AI-README.md` is a request from the author, not a licence term.
+
+- **[SMK37.md](SMK37.md)** — M-VAVE SMK-37 (Pro, Elite, MKE-P37) port, controls, and installation.
