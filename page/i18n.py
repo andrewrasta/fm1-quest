@@ -12,7 +12,7 @@ k("a_roll", "Voltar ao firmware original do FM-1", "Back to the FM-1 original fi
 k("m_goto", "Ir para", "Go to", "Ir a")
 k("m_model", "Modelo 3D", "3D model", "Modelo 3D")
 k("m_about", "O que é o FM1 Quest", "What FM1 Quest is", "Qué es FM1 Quest")
-k("m_news", "Novidades da v0.21", "What's new in v0.21", "Novedades de la v0.21")
+k("m_news", "Novidades da v0.9", "What's new in v0.9", "Novedades de la v0.9")
 k("m_install", "Instalar", "Install", "Instalar")
 k("m_back", "Voltar ao firmware original", "Back to the original firmware", "Volver al firmware original")
 k("m_log", "Log do erro", "Error log", "Registro del error")
@@ -22,9 +22,9 @@ k("m_reddit", "r/MVaveFM1 no Reddit", "r/MVaveFM1 on Reddit", "r/MVaveFM1 en Red
 k("m_fw", "E obrigado aos firmwares <b>Felucca</b>, <b>Sloop</b> e <b>Baud Girl</b> pela inspiração.", "And thanks to the <b>Felucca</b>, <b>Sloop</b> and <b>Baud Girl</b> firmwares for the inspiration.", "Y gracias a los firmwares <b>Felucca</b>, <b>Sloop</b> y <b>Baud Girl</b> por la inspiración.")
 k("m_baud", "Baud Girl · página oficial", "Baud Girl · official page", "Baud Girl · página oficial")
 k("m_about_h", "Sobre o projeto", "About the project", "Sobre el proyecto")
-k("love_short", "Este é um projeto pessoal, feito com amor e com um único objetivo: testar a tecnologia e explorar todo o potencial de um hardware incrível e acessível. Se você busca um parceiro para projetos de inovação digital e sites, fale comigo pela Raincake.",
-  "This is a personal project, made with love and with a single goal: to test the technology and explore the full potential of an incredible, affordable piece of hardware. If you are looking for a partner for digital innovation projects and websites, talk to me through Raincake.",
-  "Este es un proyecto personal, hecho con cariño y con un único objetivo: probar la tecnología y explorar todo el potencial de un hardware increíble y accesible. Si buscas un socio para proyectos de innovación digital y sitios web, habla conmigo a través de Raincake.")
+k("love_short", "Este é um projeto pessoal, feito com amor e com um único objetivo: testar a tecnologia e explorar todo o potencial de um hardware incrível e acessível.",
+  "This is a personal project, made with love and with a single goal: to test the technology and explore the full potential of an incredible, affordable piece of hardware.",
+  "Este es un proyecto personal, hecho con cariño y con un único objetivo: probar la tecnología y explorar todo el potencial de un hardware increíble y accesible.")
 k("ai", "Uma IA usada com criatividade e para o bem,<br>é uma IA a menos se acontecer uma revolução das máquinas.",
   "An AI used with creativity and for good,<br>is one AI less if the machines ever revolt.",
   "Una IA usada con creatividad y para el bien,<br>es una IA menos si ocurre una revolución de las máquinas.")
@@ -48,7 +48,7 @@ k("tile4_b", "rec", "rec", "rec")
 k("tile4_s", "um loop selvagem aparece: grave para vencer o Rei Slime", "a wild loop appears: record it to beat the King Slime", "aparece un loop salvaje: grábalo para vencer al Rey Slime")
 
 # ---------- novidades ----------
-k('n_h', 'O que há de novo na v0.21', 'What is new in v0.21', 'Novedades de la v0.21')
+k('n_h', 'O que há de novo na v0.9', 'What is new in v0.9', 'Novedades de la v0.9')
 k('n_lead', 'Vou te contar tudo, na ordem em que um bom RPG conta: primeiro o golpe que para a tela, depois quem aparece pra te desafiar e como é o mundo ao redor. Cada novidade tem um pedacinho dela rodando no próprio firmware.', "I'll tell you everything in the order a good RPG tells it: first the move that stops the screen, then who shows up to challenge you and what the world around looks like. Every novelty has a little piece of it running on the firmware itself.", "I'll tell you everything in the order a good RPG tells it: first the move that stops the screen, then who shows up to challenge you and what the world around looks like. Every novelty has a little piece of it running on the firmware itself.")
 k("a_heroes", "Os heróis", "The heroes", "Los héroes")
 k("f_mago", "Mago", "Mage", "Mago"); k("f_arqueiro", "Arqueiro", "Archer", "Arquero"); k("f_clerigo", "Clérigo", "Cleric", "Clérigo"); k("f_guerreiro", "Guerreiro", "Warrior", "Guerrero")
@@ -137,9 +137,9 @@ k("l_note", "Algo deu errado na instalação. O registro técnico está abaixo; 
 k("a_log", "Log do erro da instalação", "Install error log", "Registro del error de la instalación")
 
 # ---------- rodapé ----------
-k("f_love", "Este é um projeto pessoal, feito com amor e com um único objetivo: testar a tecnologia e explorar todo o potencial de um hardware incrível e acessível. Se você busca um parceiro para projetos de inovação digital e sites, fale comigo pela Raincake: <a href=\"https://raincake.com.br\" target=\"_blank\" rel=\"noopener\">raincake.com.br</a>",
-  "This is a personal project, made with love and with a single goal: to test the technology and explore the full potential of an incredible, affordable piece of hardware. If you are looking for a partner for digital innovation projects and websites, talk to me through Raincake: <a href=\"https://raincake.com.br\" target=\"_blank\" rel=\"noopener\">raincake.com.br</a>",
-  "Este es un proyecto personal, hecho con cariño y con un único objetivo: probar la tecnología y explorar todo el potencial de un hardware increíble y accesible. Si buscas un socio para proyectos de innovación digital y sitios web, habla conmigo a través de Raincake: <a href=\"https://raincake.com.br\" target=\"_blank\" rel=\"noopener\">raincake.com.br</a>")
+k("f_love", "Este é um projeto pessoal, feito com amor e com um único objetivo: testar a tecnologia e explorar todo o potencial de um hardware incrível e acessível.",
+  "This is a personal project, made with love and with a single goal: to test the technology and explore the full potential of an incredible, affordable piece of hardware.",
+  "Este es un proyecto personal, hecho con cariño y con un único objetivo: probar la tecnología y explorar todo el potencial de un hardware increíble y accesible.")
 k("f_legal", "Fontes: Pixelify Sans e Jacquarda Bastarda 9 (SIL OFL 1.1), Terminus (Dimitar Toshkov Zhekov, SIL OFL 1.1). Samples: Versilian Studios VSCO-2 Community Edition e VCSL (CC0 1.0), sprites dos goblins: Zneeke; e o Hügelton Sample Pack (&copy; Hügelton Instruments, não é CC0).<br>M-VAVE e FM-1 são marcas de seus respectivos donos; o FM1 Quest não é afiliado a eles.<br>GPL-3.0, sem garantia. Código: <a href=\"https://github.com/hericdk/fm1-quest\" target=\"_blank\" rel=\"noopener\">github.com/hericdk/fm1-quest</a>",
   "Fonts: Pixelify Sans and Jacquarda Bastarda 9 (SIL OFL 1.1), Terminus (Dimitar Toshkov Zhekov, SIL OFL 1.1). Samples: Versilian Studios VSCO-2 Community Edition and VCSL (CC0 1.0), goblin sprites: Zneeke; and the Hügelton Sample Pack (&copy; Hügelton Instruments, not CC0).<br>M-VAVE and FM-1 are trademarks of their respective owners; FM1 Quest is not affiliated with them.<br>GPL-3.0, no warranty. Source: <a href=\"https://github.com/hericdk/fm1-quest\" target=\"_blank\" rel=\"noopener\">github.com/hericdk/fm1-quest</a>",
   "Fuentes: Pixelify Sans y Jacquarda Bastarda 9 (SIL OFL 1.1), Terminus (Dimitar Toshkov Zhekov, SIL OFL 1.1). Samples: Versilian Studios VSCO-2 Community Edition y VCSL (CC0 1.0), sprites de los goblins: Zneeke; y el Hügelton Sample Pack (&copy; Hügelton Instruments, no es CC0).<br>M-VAVE y FM-1 son marcas de sus respectivos dueños; FM1 Quest no está afiliado a ellos.<br>GPL-3.0, sin garantía. Código: <a href=\"https://github.com/hericdk/fm1-quest\" target=\"_blank\" rel=\"noopener\">github.com/hericdk/fm1-quest</a>")
@@ -169,8 +169,8 @@ k("j_noloader", "O FM-1 em modo de atualização não foi encontrado. Reconecte 
 k("j_noreturn", "O FM-1 não voltou. Desligue e ligue o aparelho.", "The FM-1 did not come back. Power-cycle it.", "El FM-1 no volvió. Apágalo y enciéndelo.")
 k("j_mismatch", "Gravado, mas o FM-1 informa outra versão: ", "Written, but the FM-1 reports another version: ", "Grabado, pero el FM-1 informa otra versión: ")
 k("j_melodee", "Este FM-1 está rodando o Melodee. O FM1 Quest não foi testado por cima dele (os dois guardam dados no mesmo lugar de formas diferentes). O caminho seguro: no instalador do Melodee use \"Return to official V15\" (ele faz um backup antes) e depois instale o FM1 Quest. Para tentar mesmo assim, clique em Instalar de novo. Identificação: ", "This FM-1 is running Melodee. FM1 Quest has not been tested over it (the two keep data in the same places in different ways). The safe way: in the Melodee installer use \"Return to official V15\" (it saves a backup first), then install FM1 Quest. To try anyway, press Install again. Identity: ", "Este FM-1 está ejecutando Melodee. FM1 Quest no se ha probado encima de él (los dos guardan datos en los mismos sitios de forma distinta). El camino seguro: en el instalador de Melodee usa \"Return to official V15\" (hace una copia antes) y después instala FM1 Quest. Para intentarlo igualmente, pulsa Instalar otra vez. Identidad: ")
-k("d_pack", "3 músicas de treino", "3 training songs", "3 canciones de entrenamiento")
-k("d_pack_q", "Enviar STEPS, GROOVE e ARCADE (64 compassos cada) para as posições 1, 2 e 3? O que estiver nelas será substituído.", "Send STEPS, GROOVE and ARCADE (64 bars each) to places 1, 2 and 3? Whatever is there will be replaced.", "¿Enviar STEPS, GROOVE y ARCADE (64 compases cada una) a las posiciones 1, 2 y 3? Lo que haya ahí se sustituirá.")
+k("d_pack", "2 músicas de treino", "2 training songs", "2 canciones de entrenamiento")
+k("d_pack_q", "Enviar STEPS e GROOVE (64 compassos cada) para as posições 1 e 2? O que estiver nelas será substituído.", "Send STEPS and GROOVE (64 bars each) to places 1 and 2? Whatever is there will be replaced.", "¿Enviar STEPS y GROOVE (64 compases cada una) a las posiciones 1 y 2? Lo que haya ahí se sustituirá.")
 k("j_foreign", "O FM-1 está no modo de atualização de outro firmware. Termine essa atualização com o atualizador dele (M-UPGRADE) e clique em Instalar de novo: ", "The FM-1 is in the update mode of another firmware. Finish that update with its own updater (M-UPGRADE), then press Install again: ", "El FM-1 está en el modo de actualización de otro firmware. Termina esa actualización con su propio actualizador (M-UPGRADE) y pulsa Instalar de nuevo: ")
 k("j_badpkg", "O arquivo a instalar está danificado. Recarregue a página.", "The file to install is damaged. Reload the page.", "El archivo a instalar está dañado. Recarga la página.")
 k("j_leave", "Gravando. Não feche a página.", "Writing. Do not close the page.", "Grabando. No cierres la página.")
@@ -187,7 +187,7 @@ k("m_video", "Vídeo", "Video", "Vídeo")
 k("v_soon", "Veja o FM1 Quest em 5 minutos", "See FM1 Quest in 5 minutes", "Mira FM1 Quest en 5 minutos")
 k("v_hint", "Clique para assistir", "Click to watch", "Haz clic para ver")
 k("v_link", "Assistir no YouTube", "Watch on YouTube", "Ver en YouTube")
-k("a_video", "Reproduzir o vídeo do FM1 Quest v0.21", "Play the FM1 Quest v0.21 video", "Reproducir el video de FM1 Quest v0.21")
+k("a_video", "Reproduzir o vídeo do FM1 Quest v0.9", "Play the FM1 Quest v0.9 video", "Reproducir el video de FM1 Quest v0.9")
 k("c10_h", "Dia e noite na aventura", "Day and night in the adventure", "Día y noche en la aventura")
 k("c10_p", "A aventura começa na vila, e a hora muda a cada vez que você liga o aparelho: o amanhecer e o fim da tarde são os favoritos, mas também pode ser tarde ou noite. No amanhecer, o sol sobe atrás das casas com círculos de brilho; à tarde, o sol brilha e tudo está iluminado; no pôr do sol, as tochas acendem conforme o grupo passa; à noite, aparece a lua crescente. Enquanto o grupo caminha, a música começa: quatro fileiras de blocos, uma para cada herói, formam o loop. Depois de alguns segundos (de 5 a 60, ajustável no menu Settings) o grupo segue sozinho para a floresta, onde enfrenta slimes e morcegos.",
   "The adventure starts in the village, and the hour changes every time you switch the device on: dawn and sunset are the favourites, but it can also be afternoon or night. At dawn the sun rises behind the houses with circles of light; in the afternoon the sun shines and everything is lit; at sunset the torches light up as the party walks past; at night a crescent moon appears. While the party walks, the music starts: four rows of blocks, one for each hero, build the loop. After a few seconds (5 to 60, adjustable in the Settings menu) the party goes on by itself into the forest, where it fights slimes and bats.",
@@ -253,7 +253,7 @@ k("d_erase_s", "Apagar", "Erase", "Borrar")
 k("d_erase_s_q", "Apagar a música {n}? Isso não dá para desfazer.", "Erase song {n}? This cannot be undone.", "¿Borrar la canción {n}? No se puede deshacer.")
 k("d_over_q", "{n} já tem “{name}”. Sobrescrever? (Para escolher outro lugar, cancele e clique em outro espaço.)", "{n} already has “{name}”. Write over it? (To pick another place, cancel and click another one.)", "{n} ya tiene “{name}”. ¿Sobrescribir? (Para elegir otro lugar, cancela y haz clic en otro espacio.)")
 k("d_full", "Todos os 6 espaços estão ocupados: clique no que quer substituir e envie o arquivo.", "All 6 places are taken: click the one to replace and send the file.", "Los 6 espacios están ocupados: haz clic en el que quieres reemplazar y envía el archivo.")
-k("d_old_fw", "Este firmware ainda não recebe músicas: instale o FM1 Quest v0.21.", "This firmware does not receive songs yet: install FM1 Quest v0.21.", "Este firmware aún no recibe canciones: instala FM1 Quest v0.21.")
+k("d_old_fw", "Este firmware ainda não recebe músicas: instale o FM1 Quest v0.9.", "This firmware does not receive songs yet: install FM1 Quest v0.9.", "Este firmware aún no recibe canciones: instala FM1 Quest v0.9.")
 k("d_s_many", "Música com notas demais (máximo 960, mesmo só com a melodia). Use uma versão mais curta ou simples.", "Too many notes (960 at most, even with the melody only). Use a shorter or simpler version.", "Demasiadas notas (máximo 960, incluso solo con la melodía). Usa una versión más corta o simple.")
 k("d_s_empty", "Esse MIDI não tem notas.", "This MIDI has no notes.", "Este MIDI no tiene notas.")
 k("d_s_smpte", "Esse MIDI usa tempo SMPTE, que não é aceito.", "This MIDI uses SMPTE time, which is not supported.", "Este MIDI usa tiempo SMPTE, que no se admite.")
