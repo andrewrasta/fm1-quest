@@ -5,3 +5,4 @@ site/
 *.o
 _*/
 quest/web/fm1quest.wasm
+*.fwsc

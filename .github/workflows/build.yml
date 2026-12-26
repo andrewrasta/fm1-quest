@@ -4,9 +4,8 @@ name: build-firmware
 #   - a Pages site: the page (page/build_page.py: installer, change log, 3D model running the real firmware) and the web editor (web/make_site.py).
 # For Pages: Settings > Pages > Source: "GitHub Actions" (no branch needed).
 on:
-  push:
-    branches: [main, 'quest-*']
   workflow_dispatch:
+
 permissions:
   contents: write
   pages: write
